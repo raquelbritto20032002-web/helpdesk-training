@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HelpDesk Lab — Simulador de Suporte</title>
+  <style>
+    :root { --bg:#eef3f8; --panel:#fff; --nav:#171f2e; --text:#18202f; --muted:#6b7585; --blue:#2463eb; --blue2:#e9f0ff; --green:#159b62; --amber:#d99a20; --red:#d84f57; --line:#dde4ed; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,Segoe UI,Arial,sans-serif; color:var(--text); background:var(--bg); }
+    .app { min-height:100vh; display:grid; grid-template-columns:230px 300px minmax(420px,1fr); }
+    .sidebar { background:var(--nav); color:white; padding:24px 16px; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:17px; margin:0 8px 28px; }
+    .brand-mark { width:34px; height:34px; border-radius:9px; display:grid; place-items:center; background:#4e79ed; }
+    .nav a { color:#aeb8ca; text-decoration:none; display:flex; align-items:center; gap:10px; padding:11px 12px; margin:3px 0; border-radius:8px; font-size:14px; }
+    .nav a.active { color:white; background:#29354a; }
+    .profile { position:absolute; bottom:20px; left:16px; display:flex; gap:10px; align-items:center; color:#ccd4e1; font-size:13px; }
+    .avatar { width:36px; height:36px; border-radius:50%; background:#f0b45b; color:#5b3d13; display:grid; place-items:center; font-weight:800; }
+    .tickets { background:#f8fafc; border-right:1px solid var(--line); padding:22px 16px; }
+    .topline { display:flex; justify-content:space-between; align-items:center; }
+    h1,h2,h3,p { margin-top:0; }
+    h1 { font-size:20px; margin-bottom:4px; } h2 { font-size:18px; } h3 { font-size:14px; }
+    .progress { height:7px; background:#dde4ed; border-radius:99px; overflow:hidden; margin:14px 0 22px; }
+    .progress div { height:100%; width:35%; background:var(--blue); }
+    .ticket { width:100%; border:1px solid var(--line); background:white; border-radius:10px; padding:13px; margin-bottom:9px; text-align:left; color:var(--text); cursor:pointer; }
+    .ticket.active { border-left:4px solid var(--blue); box-shadow:0 3px 12px rgba(36,99,235,.08); }
+    .ticket strong { display:block; font-size:13px; margin-bottom:5px; }
+    .ticket span { color:var(--muted); font-size:12px; }
+    .badge { float:right; border-radius:99px; padding:3px 7px; background:#fff1d7; color:#9a6811; font-size:10px; font-weight:800; }
+    .workspace { padding:22px; min-width:0; }
+    .header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; }
+    .header p { color:var(--muted); font-size:13px; margin:3px 0 0; }
+    .score { text-align:right; font-size:13px; color:var(--muted); }
+    .score strong { display:block; color:var(--green); font-size:20px; }
+    .grid { display:grid; grid-template-columns:minmax(320px,1.3fr) minmax(260px,.7fr); gap:16px; }
+    .card { background:white; border:1px solid var(--line); border-radius:12px; padding:18px; }
+    .user { display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--line); padding-bottom:14px; margin-bottom:14px; }
+    .chat { min-height:220px; display:flex; flex-direction:column; gap:10px; }
+    .bubble { max-width:85%; padding:10px 12px; border-radius:10px; font-size:13px; line-height:1.45; }
+    .bubble.user-msg { background:#edf2f7; align-self:flex-start; }
+    .bubble.agent { background:var(--blue); color:white; align-self:flex-end; }
+    .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+    button.action { border:1px solid var(--line); background:white; color:var(--text); border-radius:8px; padding:9px 10px; font-size:12px; cursor:pointer; }
+    button.action:hover { border-color:var(--blue); color:var(--blue); }
+    button.action.correct { border-color:#83cbb0; background:#effaf5; color:#16744d; }
+    button.action.wrong { border-color:#edafb2; background:#fff3f3; color:#a9363d; }
+    .checklist { margin:0; padding:0; list-style:none; }
+    .checklist li { display:flex; gap:9px; padding:9px 0; border-bottom:1px solid #edf0f4; font-size:13px; }
+    .checklist input { accent-color:var(--blue); }
+    .steps { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:14px 0; }
+    .step { height:5px; border-radius:99px; background:#dfe5ed; } .step.done { background:var(--blue); }
+    .resolve { width:100%; border:none; border-radius:8px; background:var(--blue); color:white; padding:11px; font-weight:700; cursor:pointer; margin-top:14px; }
+    .resolve:disabled { opacity:.45; cursor:not-allowed; }
+    .feedback { display:none; margin-top:14px; border-radius:8px; background:#effaf5; color:#1c7553; padding:12px; font-size:13px; }
+    @media (max-width:1000px) { .app { grid-template-columns:74px 270px 1fr; } .sidebar { padding:20px 10px; } .brand span,.nav a span,.profile div { display:none; } .brand { margin-left:10px; } .nav a { justify-content:center; } }
+    @media (max-width:760px) { .app { display:block; } .sidebar { min-height:auto; display:flex; align-items:center; } .nav { display:flex; } .nav a { margin:0 2px; } .profile { display:none; } .tickets { border-right:none; } .grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">H</div><span>HelpDesk Lab</span></div>
+      <nav class="nav">
+        <a class="active" href="#">▦ <span>Atendimento</span></a>
+        <a href="#">▤ <span>Meus chamados</span></a>
+        <a href="#">▣ <span>Base de conhecimento</span></a>
+        <a href="#">◫ <span>Relatórios</span></a>
+      </nav>
+      <div class="profile"><div class="avatar">RB</div><div><strong>Raquel B.</strong><br>Analista em treino</div></div>
+    </aside>
+
+    <section class="tickets">
+      <div class="topline"><h1>Chamados</h1><strong style="font-size:12px;color:var(--blue)">3 ativos</strong></div>
+      <p style="color:var(--muted);font-size:12px">Cenário: Ambiente corporativo</p>
+      <div class="progress"><div id="moduleProgress"></div></div>
+      <button class="ticket active"><span class="badge">Em curso</span><strong>#HD-1042 — Sem acesso ao Wi-Fi</strong><span>Prioridade média • 8 min</span></button>
+      <button class="ticket"><span class="badge" style="background:#f0eefb;color:#6552a4">Novo</span><strong>#HD-1045 — Impressora offline</strong><span>Prioridade baixa • 12 min</span></button>
+      <button class="ticket"><span class="badge" style="background:#ffe4e4;color:#9e3a42">Alta</span><strong>#HD-1048 — Conta bloqueada</strong><span>Prioridade alta • 3 min</span></button>
+    </section>
+
+    <section class="workspace">
+      <header class="header">
+        <div><h2>#HD-1042 — Sem acesso ao Wi-Fi</h2><p>Usuário: Lucas Martins • Departamento: Comercial</p></div>
+        <div class="score">Pontuação<strong id="score">100 pts</strong></div>
+      </header>
+      <div class="steps"><div class="step done"></div><div class="step done"></div><div class="step"></div><div class="step"></div></div>
+
+      <div class="grid">
+        <article class="card">
+          <div class="user"><div class="avatar" style="background:#dce5f5;color:#3e5b87">LM</div><div><strong>Lucas Martins</strong><br><small style="color:var(--muted)">Solicitante • agora</small></div></div>
+          <div class="chat" id="chat">
+            <div class="bubble user-msg">Meu notebook perdeu a conexão com o Wi-Fi do escritório. Outros colegas conseguem se conectar normalmente.</div>
+          </div>
+          <h3 style="margin-top:16px;margin-bottom:8px">Escolha a próxima ação</h3>
+          <div class="actions" id="actions">
+            <button class="action" data-kind="wrong">Reinstalar o Windows imediatamente</button>
+            <button class="action" data-kind="question">Perguntar se o problema ocorre em outras redes</button>
+            <button class="action" data-kind="wrong">Trocar o notebook por outro</button>
+            <button class="action" data-kind="network">Verificar adaptador e perfil de rede</button>
+          </div>
+          <div class="feedback" id="feedback"></div>
+        </article>
+
+        <aside class="card">
+          <h3>Checklist de diagnóstico</h3>
+          <ul class="checklist" id="checklist">
+            <li><input type="checkbox" data-point="5"> <span>Identificar o impacto</span></li>
+            <li><input type="checkbox" data-point="10"> <span>Confirmar se há outros afetados</span></li>
+            <li><input type="checkbox" data-point="15"> <span>Verificar status da rede</span></li>
+            <li><input type="checkbox" data-point="15"> <span>Validar adaptador e IP</span></li>
+            <li><input type="checkbox" data-point="20"> <span>Esclarecer a causa raiz</span></li>
+            <li><input type="checkbox" data-point="10"> <span>Registrar a solução</span></li>
+          </ul>
+          <button class="resolve" id="resolve" disabled>Enviar resolução</button>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const chat = document.getElementById('chat');
+    const scoreEl = document.getElementById('score');
+    const feedback = document.getElementById('feedback');
+    const resolve = document.getElementById('resolve');
+    let score = 100;
+
+    function addBubble(text, agent=false) {
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble ' + (agent ? 'agent' : 'user-msg');
+      bubble.textContent = text;
+      chat.appendChild(bubble);
+    }
+
+    document.getElementById('actions').addEventListener('click', (event) => {
+      const button = event.target.closest('.action');
+      if (!button) return;
+      const kind = button.dataset.kind;
+      if (kind === 'wrong') {
+        score = Math.max(0, score - 15); button.classList.add('wrong');
+        addBubble('Essa ação seria precipitada e pode causar perda de dados ou tempo desnecessário.', true);
+        feedback.style.display='block'; feedback.textContent='Evite soluções destrutivas antes de verificar o diagnóstico.';
+      } else if (kind === 'question') {
+        addBubble('Pergunte ao usuário: “O problema acontece em casa ou em outra rede?”', true);
+        addBubble('Só consigo testar no escritório. Esta rede é a única que não funciona.', false);
+        button.classList.add('correct'); document.querySelector('[data-point="5"]').checked=true;
+        feedback.style.display='block'; feedback.textContent='Boa pergunta: isso ajuda a limitar o problema ao equipamento ou à rede.';
+      } else if (kind === 'network') {
+        addBubble('Verifique o adaptador Wi-Fi, o endereço IP e tente esquecer/remover o perfil da rede antes de alterações avançadas.', true);
+        addBubble('O adaptador aparece ativo, mas o notebook não recebe o IP correto. O perfil da rede parece configurado incorretamente.', false);
+        button.classList.add('correct');
+        ['10','15','15','20'].forEach(p => { const el=document.querySelector('[data-point="'+p+'"]'); if(el) el.checked=true; });
+        feedback.style.display='block'; feedback.textContent='Diagnóstico correto: há indício de problema no perfil de rede e na configuração de IP.';
+      }
+      scoreEl.textContent=score+' pts';
+      updateResolve();
+    });
+
+    document.getElementById('checklist').addEventListener('change', updateResolve);
+    function updateResolve() { resolve.disabled = document.querySelectorAll('.checklist input:checked').length < 4; }
+
+    resolve.addEventListener('click', () => {
+      document.querySelectorAll('.checklist input').forEach((item,index) => item.checked=true);
+      score = Math.min(100, score + 10); scoreEl.textContent=score+' pts';
+      feedback.style.display='block'; feedback.style.background='#effaf5';
+      feedback.innerHTML='<strong>Treinamento concluído.</strong><br>A solução segura foi remover o perfil Wi-Fi inválido, reconectar à rede e solicitar um novo endereço IP.';
+      document.querySelectorAll('.step').forEach(step => step.classList.add('done'));
+      document.getElementById('moduleProgress').style.width='100%';
+      resolve.disabled=true; resolve.textContent='Chamado resolvido';
+    });
+  </script>
+</body>
+</html>
